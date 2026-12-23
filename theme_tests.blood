@@ -1,0 +1,80 @@
+namespace settings
+
+test "twenty-one themes, each with a key that reads back" {
+    let names = theme_names()
+    assert names.len() == 21u64
+    for n in names {
+        assert theme(n).kind == n
+        assert !n.label().is_empty()
+        assert ThemeName.from_key(n.key()) == .Some(n)
+    }
+    assert ThemeName.from_key("nope").is_none()
+}
+
+test "light chrome and light terminal" {
+    for n in theme_names() {
+        let t = theme(n)
+        let light = n == ThemeName.PaperLight || n == ThemeName.SignalPaper || n == ThemeName.MobaClassic
+            || n == ThemeName.Win2kSteel || n == ThemeName.WarmParchment || n == ThemeName.CupertinoSilver
+        assert t.is_dark_ui == !light
+        assert t.is_dark_term == (n != ThemeName.PaperLight)
+    }
+}
+
+test "mono ice derives from its tokens" {
+    let t = theme(.MonoIce)
+    assert t.bg_terminal.hex() == "#070707"
+    assert t.bg_rail.hex() == "#0a0a0a"
+    assert t.bg_hover.hex() == "#2a2a2a"
+    assert t.term_fg.hex() == "#d9dade"
+    assert t.accent.hex() == "#f2f2f2"
+    assert t.ansi[0].hex() == "#1e1e1e"
+    assert t.ansi[1].hex() == "#f0615a"
+    assert t.ansi[7].hex() == "#d4d5d9"
+    assert t.ansi[8].hex() == "#808080"
+    assert t.ansi[9].hex() == "#f27a74"
+    assert t.ansi[10].hex() == "#86d7a8"
+    assert t.ansi[15].hex() == "#ffffff"
+    assert t.selection_bg == Rgba { r: 242u8, g: 242u8, b: 242u8, a: 70u8 }
+}
+
+test "signal orange and acid lime" {
+    let t = theme(.SignalOrange)
+    assert t.accent.hex() == "#ff6b2c"
+    assert t.cursor_bg.hex() == "#ff6b2c"
+    assert t.accent_secondary.hex() == "#5cc8d6"
+    assert t.bg_hover.hex() == "#292a2d"
+    assert t.ansi[12].hex() == "#82b3f7"
+    assert theme(.AcidLime).ansi[14].hex() == "#71dbe2"
+}
+
+test "hand-written themes" {
+    let p = theme(.PaperLight)
+    assert p.bg_terminal.hex() == "#fcfcfc"
+    assert p.term_fg.hex() == "#1c1c1e"
+    assert p.ansi[1].hex() == "#c42828"
+    assert p.selection_bg == Rgba { r: 196u8, g: 110u8, b: 18u8, a: 52u8 }
+    let m = theme(.MobaGraphite)
+    assert m.bg_terminal.hex() == "#111112"
+    assert m.ansi[12].hex() == "#80b6ee"
+    assert theme(.CarbonMono).ansi[12] == m.ansi[12]
+    assert theme(.MobaClassic).ansi[12] == m.ansi[12]
+    assert theme(.CupertinoDark).accent.hex() == "#4c9aff"
+    assert theme(.GruvboxRetro).ansi[15].hex() == "#ebdbb2"
+    assert theme(.CupertinoSilver).ansi[0].hex() == "#222d40"
+    assert theme(.AnomalyInk).tab_inactive_bg.hex() == "#16151b"
+}
+
+test "256 colours, faint and ink on accent" {
+    let t = theme(.MonoIce)
+    assert t.indexed(1u8) == t.ansi[1]
+    assert t.indexed(16u8).hex() == "#000000"
+    assert t.indexed(196u8).hex() == "#ff0000"
+    assert t.indexed(110u8).hex() == "#87afd7"
+    assert t.indexed(231u8).hex() == "#ffffff"
+    assert t.indexed(232u8).hex() == "#080808"
+    assert t.indexed(255u8).hex() == "#eeeeee"
+    assert rgb(0xFF8001u32).dim().hex() == "#aa5500"
+    assert t.on_accent().hex() == "#0e0e10"
+    assert theme(.CupertinoDark).on_accent().hex() == "#ffffff"
+}

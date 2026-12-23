@@ -1,0 +1,196 @@
+namespace settings
+
+test "defaults match AppSettings" {
+    let s = defaults()
+    assert s.theme == ThemeName.MonoIce
+    assert s.font_size == 14.0f32
+    assert s.font_family == "OpenMono"
+    assert s.scrollback_lines == 10000u64
+    assert s.cursor_style == CursorStyle.Bar
+    assert s.cursor_smooth
+    assert !s.copy_on_select
+    assert s.right_click_paste
+    assert s.restore_tabs && s.auto_reconnect && s.notify_long_commands
+    assert s.sftp_follow_terminal && s.ssh_telemetry && s.check_updates
+    assert s.dim_unfocused
+    assert s.dim_strength == 0.25f32
+    assert s.agent_enabled && !s.agent_require_token
+    assert s.agent_port == 7878u16
+    assert s.editor_font_size == 13.5f32
+    assert s.editor_line_numbers && s.editor_highlight_current_line
+    assert s.editor_rules.len() == 38u64
+    assert s.keybindings.len() == 0u64
+    assert s.sftp_bookmarks.len() == 0u64
+}
+
+test "an empty or broken file gives the defaults" {
+    assert parse("").font_size == 14.0f32
+    assert parse("not = [toml").theme == ThemeName.MonoIce
+    assert parse("font_size = 20.0\nbroken = [").font_size == 14.0f32
+}
+
+test "reads every scalar setting" {
+    let s = parse("""
+theme = "nordic_slate"
+font_size = 17.5
+font_family = "Iosevka"
+scrollback_lines = 50000
+cursor_style = "underline"
+cursor_smooth = false
+copy_on_select = true
+right_click_paste = false
+restore_tabs = false
+auto_reconnect = false
+notify_long_commands = false
+sftp_follow_terminal = false
+ssh_telemetry = false
+check_updates = false
+dim_unfocused = false
+dim_strength = 0.5
+agent_enabled = false
+agent_port = 9000
+agent_require_token = true
+editor_font_size = 15
+editor_line_numbers = false
+editor_highlight_current_line = false
+""")
+    assert s.theme == ThemeName.NordicSlate
+    assert s.font_size == 17.5f32
+    assert s.font_family == "Iosevka"
+    assert s.scrollback_lines == 50000u64
+    assert s.cursor_style == CursorStyle.Underline
+    assert !s.cursor_smooth && s.copy_on_select && !s.right_click_paste
+    assert !s.restore_tabs && !s.auto_reconnect && !s.notify_long_commands
+    assert !s.sftp_follow_terminal && !s.ssh_telemetry && !s.check_updates
+    assert !s.dim_unfocused
+    assert s.dim_strength == 0.5f32
+    assert !s.agent_enabled && s.agent_require_token
+    assert s.agent_port == 9000u16
+    assert s.editor_font_size == 15.0f32
+    assert !s.editor_line_numbers && !s.editor_highlight_current_line
+}
+
+test "a bad value costs only its own key" {
+    let s = parse("""
+theme = "SomeFutureTheme"
+font_size = "big"
+font_family = 3
+scrollback_lines = -1
+agent_port = 70000
+cursor_style = "Block"
+copy_on_select = "yes"
+dim_strength = 0.4
+something_new = 1
+[some_table]
+x = 1
+""")
+    assert s.theme == ThemeName.MonoIce
+    assert s.font_size == 14.0f32
+    assert s.font_family == "OpenMono"
+    assert s.scrollback_lines == 10000u64
+    assert s.agent_port == 7878u16
+    assert s.cursor_style == CursorStyle.Bar
+    assert !s.copy_on_select
+    assert s.dim_strength == 0.4f32
+}
+
+test "a float is not a line count" {
+    assert parse("scrollback_lines = 500.0").scrollback_lines == 10000u64
+    assert parse("scrollback_lines = 0").scrollback_lines == 0u64
+}
+
+test "theme aliases and cursor keys" {
+    assert parse("theme = \"tokyo_night\"").theme == ThemeName.MobaClassic
+    assert parse("theme = \"aurora\"").theme == ThemeName.CupertinoDark
+    assert parse("theme = \"midnight\"").theme == ThemeName.CupertinoDark
+    assert parse("theme = \"obsidian\"").theme == ThemeName.MobaGraphite
+    assert parse("theme = \"moba_dark\"").theme == ThemeName.MobaGraphite
+    assert parse("theme = \"signal_graphite\"").theme == ThemeName.SignalOrange
+    assert parse("theme = \"win2k_steel\"").theme == ThemeName.Win2kSteel
+    assert parse("cursor_style = \"block\"").cursor_style == CursorStyle.Block
+    for c in [CursorStyle.Bar, CursorStyle.Block, CursorStyle.Underline] {
+        assert parse("cursor_style = \"${c.key()}\"").cursor_style == c
+    }
+}
+
+test "old appearance versions are upgraded" {
+    assert parse("appearance_version = 2\ntheme = \"cupertino_dark\"").theme == ThemeName.MonoIce
+    assert parse("appearance_version = 0\ntheme = \"moba_graphite\"").theme == ThemeName.MonoIce
+    assert parse("appearance_version = 3\ntheme = \"moba_graphite\"").theme == ThemeName.MobaGraphite
+    assert parse("appearance_version = 3\nfont_family = \"Cascadia Mono\"").font_family == "OpenMono"
+    assert parse("appearance_version = 7\nfont_family = \"Cascadia Mono\"").font_family == "Cascadia Mono"
+    assert parse("theme = \"cupertino_dark\"").theme == ThemeName.CupertinoDark
+    assert parse("appearance_version = \"x\"\ntheme = \"cupertino_dark\"").theme == ThemeName.CupertinoDark
+}
+
+test "editor rules keep the good entries" {
+    let s = parse("""
+[[editor_rules]]
+ext = "rs"
+tab_width = 2
+future = true
+[[editor_rules]]
+ext = "py"
+tab_width = 999
+[[editor_rules]]
+ext = "go"
+use_spaces = "no"
+[[editor_rules]]
+ext = "*"
+tab_width = 8
+use_spaces = false
+word_wrap = true
+syntax = "plain"
+trim_trailing_ws = true
+final_newline = true
+auto_indent = false
+""")
+    assert s.editor_rules.len() == 2u64
+    assert s.editor_rules[0].ext == "rs"
+    assert s.editor_rules[0].tab_width == 2u8
+    assert s.editor_rules[0].use_spaces && s.editor_rules[0].auto_indent
+    assert s.editor_rules[0].syntax == "auto"
+    let any = s.editor_rule_for("x.py")
+    assert any.tab_width == 8u8 && !any.use_spaces && any.word_wrap && !any.auto_indent
+    assert any.syntax == "plain" && any.trim_trailing_ws && any.final_newline
+}
+
+test "editor rules that are not a list keep the built-in ones" {
+    assert parse("editor_rules = 3").editor_rules.len() == 38u64
+    assert parse("editor_rules = []").editor_rules.len() == 0u64
+    assert parse("editor_rules = []").editor_rule_for("a.rs").tab_width == 4u8
+}
+
+test "the rule for a file name" {
+    let s = defaults()
+    assert s.editor_rule_for("Makefile").tab_width == 8u8
+    assert s.editor_rule_for("main.GO").use_spaces == false
+    assert s.editor_rule_for("notes.md").word_wrap
+    assert s.editor_rule_for("app.conf").final_newline
+    assert s.editor_rule_for("a.tar.toml").tab_width == 2u8
+    assert s.editor_rule_for("unknown").ext == "*"
+}
+
+test "keybindings and bookmarks drop only bad entries" {
+    let s = parse("""
+[keybindings]
+new_tab = "Ctrl+Shift+T"
+close = ""
+bad = 3
+[sftp_bookmarks]
+"me@host:22" = ["/var/log", "/etc"]
+"broken@host:22" = ["/a", 1]
+""")
+    assert s.keybindings.len() == 2u64
+    assert s.keybindings[0].command == "new_tab"
+    assert s.keybindings[0].keys == "Ctrl+Shift+T"
+    assert s.keybindings[1].keys == ""
+    assert s.sftp_bookmarks.len() == 1u64
+    assert s.sftp_bookmarks[0].server == "me@host:22"
+    assert s.sftp_bookmarks[0].paths.len() == 2u64
+    assert s.sftp_bookmarks[0].paths[1] == "/etc"
+}
+
+test "a byte order mark is accepted" {
+    assert parse("\u{FEFF}font_size = 18.0").font_size == 18.0f32
+}

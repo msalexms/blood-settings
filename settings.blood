@@ -1,0 +1,325 @@
+/// ams-term's `settings.toml`, read as the app reads it: same defaults, and a value that
+/// cannot be used falls back on its own without costing the other keys.
+namespace settings
+
+/// Shape of the terminal's text cursor.
+@derive(Copy, Eq, std.Show)
+pub enum CursorStyle {
+    Bar,
+    Block,
+    Underline,
+}
+
+/// The value written in the file: `bar`, `block` or `underline`.
+pub fn CursorStyle.key(c: CursorStyle) -> str {
+    match c {
+        .Bar => "bar",
+        .Block => "block",
+        .Underline => "underline",
+    }
+}
+
+pub fn CursorStyle.from_key(key: str) -> Option<CursorStyle> {
+    if key == "bar" {
+        .Some(.Bar)
+    } else if key == "block" {
+        .Some(.Block)
+    } else if key == "underline" {
+        .Some(.Underline)
+    } else {
+        .None
+    }
+}
+
+/// Per-extension editor behaviour. `ext` is a lower-case extension or file name; `*` is the
+/// fallback. `syntax` is `auto` or a language id.
+pub struct EditorRule {
+    ext: str
+    tab_width: u8
+    use_spaces: bool
+    word_wrap: bool
+    syntax: str
+    trim_trailing_ws: bool
+    final_newline: bool
+    auto_indent: bool
+}
+
+/// A keyboard shortcut override. An empty `keys` means the command is unassigned.
+pub struct Keybinding {
+    command: str
+    keys: str
+}
+
+/// Bookmarked remote folders of one server (`user@host:port`).
+pub struct Bookmarks {
+    server: str
+    paths: Vec<str>
+}
+
+pub struct Settings {
+    theme: ThemeName
+    font_size: f32
+    font_family: str
+    scrollback_lines: u64
+    cursor_style: CursorStyle
+    cursor_smooth: bool
+    copy_on_select: bool
+    right_click_paste: bool
+    restore_tabs: bool
+    auto_reconnect: bool
+    notify_long_commands: bool
+    sftp_follow_terminal: bool
+    ssh_telemetry: bool
+    check_updates: bool
+    dim_unfocused: bool
+    dim_strength: f32
+    agent_enabled: bool
+    agent_port: u16
+    agent_require_token: bool
+    editor_font_size: f32
+    editor_line_numbers: bool
+    editor_highlight_current_line: bool
+    editor_rules: Vec<EditorRule>
+    keybindings: Vec<Keybinding>
+    sftp_bookmarks: Vec<Bookmarks>
+}
+
+/// What ams-term uses when there is no file.
+pub fn defaults() -> Settings {
+    Settings {
+        theme: .MonoIce,
+        font_size: 14.0f32,
+        font_family: "OpenMono",
+        scrollback_lines: 10000u64,
+        cursor_style: .Bar,
+        cursor_smooth: true,
+        copy_on_select: false,
+        right_click_paste: true,
+        restore_tabs: true,
+        auto_reconnect: true,
+        notify_long_commands: true,
+        sftp_follow_terminal: true,
+        ssh_telemetry: true,
+        check_updates: true,
+        dim_unfocused: true,
+        dim_strength: 0.25f32,
+        agent_enabled: true,
+        agent_port: 7878u16,
+        agent_require_token: false,
+        editor_font_size: 13.5f32,
+        editor_line_numbers: true,
+        editor_highlight_current_line: true,
+        editor_rules: default_editor_rules(),
+        keybindings: Vec.new<Keybinding>(),
+        sftp_bookmarks: Vec.new<Bookmarks>(),
+    }
+}
+
+/// Reads the text of `settings.toml`. Never fails: text that is not TOML gives the defaults,
+/// unknown keys are ignored, and an unusable value keeps its default.
+pub fn parse(text: str) -> Settings {
+    // A byte order mark is legal for the app's reader, not for `toml`.
+    let body: str = if text.starts_with("\u{FEFF}") { text[3u64..text.len()].clone() } else { text.clone() }
+    let doc: Option<toml.Value> = try {
+        .Some(toml.parse(body)?)
+    } catch {
+        toml.Error { .. } => .None
+    }
+    let out = defaults()
+    if doc is .Some(d) {
+        read_into(mut out, d)
+        upgrade(mut out, d)
+    }
+    out
+}
+
+priv fn read_into(mut s: Settings, d: toml.Value) {
+    if d.get_str("theme") is .Some(k) {
+        if ThemeName.from_key(k) is .Some(t) { s.theme = t }
+    }
+    if d.get_str("cursor_style") is .Some(k) {
+        if CursorStyle.from_key(k) is .Some(c) { s.cursor_style = c }
+    }
+    if d.get_str("font_family") is .Some(f) { s.font_family = f.clone() }
+    s.font_size = number(d, "font_size", s.font_size)
+    s.editor_font_size = number(d, "editor_font_size", s.editor_font_size)
+    s.dim_strength = number(d, "dim_strength", s.dim_strength)
+    if d.get_int("scrollback_lines") is .Some(n) {
+        if n >= 0i64 { s.scrollback_lines = n.to_u64() }
+    }
+    if d.get_int("agent_port") is .Some(n) {
+        if n >= 0i64 && n <= 65535i64 { s.agent_port = n.to_u64().to_u16() }
+    }
+    s.cursor_smooth = d.get_bool("cursor_smooth") ?? s.cursor_smooth
+    s.copy_on_select = d.get_bool("copy_on_select") ?? s.copy_on_select
+    s.right_click_paste = d.get_bool("right_click_paste") ?? s.right_click_paste
+    s.restore_tabs = d.get_bool("restore_tabs") ?? s.restore_tabs
+    s.auto_reconnect = d.get_bool("auto_reconnect") ?? s.auto_reconnect
+    s.notify_long_commands = d.get_bool("notify_long_commands") ?? s.notify_long_commands
+    s.sftp_follow_terminal = d.get_bool("sftp_follow_terminal") ?? s.sftp_follow_terminal
+    s.ssh_telemetry = d.get_bool("ssh_telemetry") ?? s.ssh_telemetry
+    s.check_updates = d.get_bool("check_updates") ?? s.check_updates
+    s.dim_unfocused = d.get_bool("dim_unfocused") ?? s.dim_unfocused
+    s.agent_enabled = d.get_bool("agent_enabled") ?? s.agent_enabled
+    s.agent_require_token = d.get_bool("agent_require_token") ?? s.agent_require_token
+    s.editor_line_numbers = d.get_bool("editor_line_numbers") ?? s.editor_line_numbers
+    s.editor_highlight_current_line = d.get_bool("editor_highlight_current_line") ?? s.editor_highlight_current_line
+    if d.get_array("editor_rules") is .Some(items) {
+        let rules: Vec<EditorRule> = Vec.new<EditorRule>()
+        for item in items {
+            if read_rule(item) is .Some(r) { rules.push(move r) }
+        }
+        s.editor_rules = move rules
+    }
+    if d.get_table("keybindings") is .Some(t) {
+        if t is .Table(entries) {
+            for e in entries {
+                if e.value is .Str(keys) {
+                    s.keybindings.push(Keybinding { command: e.key.clone(), keys: keys.clone() })
+                }
+            }
+        }
+    }
+    if d.get_table("sftp_bookmarks") is .Some(t) {
+        if t is .Table(entries) {
+            for e in entries {
+                if strings(e.value) is .Some(paths) {
+                    s.sftp_bookmarks.push(Bookmarks { server: e.key.clone(), paths: move paths })
+                }
+            }
+        }
+    }
+}
+
+/// The one-time upgrades ams-term applies to a file written by an older version of itself,
+/// for the settings read here. Only done when the file states its `appearance_version`.
+priv fn upgrade(mut s: Settings, d: toml.Value) {
+    let .Some(version) = d.get_int("appearance_version") else { return }
+    if version < 0i64 || version > 255i64 { return }
+    if version < 3i64 && (s.theme == ThemeName.CupertinoDark || s.theme == ThemeName.MobaGraphite) {
+        s.theme = .MonoIce
+    }
+    if version < 4i64 && (s.font_family == "Cascadia Mono" || s.font_family.is_empty()) {
+        s.font_family = "OpenMono"
+    }
+}
+
+/// A float or an integer under `key`; anything else keeps `current`.
+priv fn number(d: toml.Value, key: str, current: f32) -> f32 {
+    if d.get_float(key) is .Some(x) { return x.to_f32() }
+    if d.get_int(key) is .Some(n) { return n.to_f32() }
+    current
+}
+
+priv fn strings(v: toml.Value) -> Option<Vec<str>> {
+    let .Array(items) = v else { return .None }
+    let out: Vec<str> = Vec.new<str>()
+    for item in items {
+        let .Str(s) = item else { return .None }
+        out.push(s.clone())
+    }
+    .Some(move out)
+}
+
+/// A rule with any key of the wrong type is dropped whole; missing keys take their defaults.
+priv fn read_rule(v: toml.Value) -> Option<EditorRule> {
+    let .Table(entries) = v else { return .None }
+    let r = rule("*", 4u8, true, false)
+    for e in entries {
+        let key: str = e.key.clone()
+        if key == "ext" || key == "syntax" {
+            let .Str(text) = e.value else { return .None }
+            if key == "ext" { r.ext = text.clone() } else { r.syntax = text.clone() }
+        } else if key == "tab_width" {
+            let .Int(n) = e.value else { return .None }
+            if n < 0i64 || n > 255i64 { return .None }
+            r.tab_width = n.to_u64().to_u8()
+        } else if key == "use_spaces" || key == "word_wrap" || key == "trim_trailing_ws"
+            || key == "final_newline" || key == "auto_indent" {
+            let .Bool(b) = e.value else { return .None }
+            if key == "use_spaces" {
+                r.use_spaces = b
+            } else if key == "word_wrap" {
+                r.word_wrap = b
+            } else if key == "trim_trailing_ws" {
+                r.trim_trailing_ws = b
+            } else if key == "final_newline" {
+                r.final_newline = b
+            } else {
+                r.auto_indent = b
+            }
+        }
+    }
+    .Some(move r)
+}
+
+priv fn rule(ext: str, tab_width: u8, use_spaces: bool, word_wrap: bool) -> EditorRule {
+    EditorRule {
+        ext: ext.clone(),
+        tab_width,
+        use_spaces,
+        word_wrap,
+        syntax: "auto",
+        trim_trailing_ws: false,
+        final_newline: false,
+        auto_indent: true,
+    }
+}
+
+/// The built-in editor rules, in ams-term's order.
+pub fn default_editor_rules() -> Vec<EditorRule> {
+    let v: Vec<EditorRule> = Vec.new<EditorRule>()
+    for ext in ["*", "rs", "py"] { v.push(rule(ext, 4u8, true, false)) }
+    v.push(rule("go", 4u8, false, false))
+    for ext in ["c", "h", "cpp", "java", "php"] { v.push(rule(ext, 4u8, true, false)) }
+    v.push(rule("sql", 2u8, true, false))
+    for ext in ["makefile", "mk"] { v.push(rule(ext, 8u8, false, false)) }
+    for ext in ["js", "mjs", "ts", "tsx", "jsx", "json", "yml", "yaml", "html", "css", "scss", "xml",
+        "sh", "bash", "zsh", "toml", "lua"] {
+        v.push(rule(ext, 2u8, true, false))
+    }
+    for ext in ["md", "txt", "log"] { v.push(rule(ext, 2u8, true, true)) }
+    for ext in ["conf", "ini", "cfg", "service", "env", "properties"] {
+        let r = rule(ext, 4u8, true, false)
+        r.final_newline = true
+        v.push(move r)
+    }
+    v
+}
+
+/// The rule for `file_name`: its whole lower-cased name (`makefile`), then its extension,
+/// then `*`, then the built-in fallback.
+pub fn Settings.editor_rule_for(s: Settings, file_name: str) -> EditorRule {
+    let lower: str = file_name.lower()
+    if find_rule(s.editor_rules, lower) is .Some(r) { return r }
+    if extension(lower) is .Some(ext) {
+        if find_rule(s.editor_rules, ext) is .Some(r) { return r }
+    }
+    if find_rule(s.editor_rules, "*") is .Some(r) { return r }
+    rule("*", 4u8, true, false)
+}
+
+/// What follows the last dot.
+priv fn extension(name: str) -> Option<str> {
+    let bytes: [u8] = name
+    let i: u64 = bytes.len
+    while i > 0u64 {
+        i -= 1u64
+        if bytes[i] == '.' { return .Some(name[i + 1u64..bytes.len].clone()) }
+    }
+    .None
+}
+
+priv fn find_rule(rules: Vec<EditorRule>, key: str) -> Option<EditorRule> {
+    for r in rules {
+        if r.ext == key {
+            let found = rule(r.ext, r.tab_width, r.use_spaces, r.word_wrap)
+            found.syntax = r.syntax.clone()
+            found.trim_trailing_ws = r.trim_trailing_ws
+            found.final_newline = r.final_newline
+            found.auto_indent = r.auto_indent
+            return .Some(move found)
+        }
+    }
+    .None
+}

@@ -1,0 +1,157 @@
+/// Theme colours: the structure, the derivation of the "signal" themes and the terminal's
+/// colour rules.
+namespace settings
+
+/// All the colours of one theme. `bg_terminal`, `term_fg`, `accent` and `ansi` are the ones a
+/// terminal needs; the rest dress the window around it.
+pub struct Theme {
+    kind: ThemeName
+    is_dark_ui: bool
+    is_dark_term: bool
+    bg_ribbon: Rgb
+    bg_rail: Rgb
+    bg_panel: Rgb
+    bg_surface: Rgb
+    bg_hover: Rgb
+    bg_terminal: Rgb
+    tab_active_bg: Rgb
+    tab_inactive_bg: Rgb
+    fg_primary: Rgb
+    fg_muted: Rgb
+    term_fg: Rgb
+    term_muted: Rgb
+    accent: Rgb
+    accent_secondary: Rgb
+    border: Rgb
+    status_ok: Rgb
+    status_warn: Rgb
+    status_err: Rgb
+    cursor_bg: Rgb
+    selection_bg: Rgba
+    /// Black, red, green, yellow, blue, magenta, cyan, white, then their bright versions.
+    ansi: [Rgb; 16]
+}
+
+/// `0xRRGGBB` as a colour.
+pub fn rgb(v: u32) -> Rgb {
+    Rgb {
+        r: ((v >> 16u32) & 255u32).to_u8(),
+        g: ((v >> 8u32) & 255u32).to_u8(),
+        b: (v & 255u32).to_u8(),
+    }
+}
+
+/// `#rrggbb`.
+pub fn Rgb.hex(c: Rgb) -> str {
+    let out: str = "#"
+    for part in [c.r, c.g, c.b] {
+        push_digit(mut out, part / 16u8)
+        push_digit(mut out, part % 16u8)
+    }
+    out
+}
+
+priv fn push_digit(mut out: str, d: u8) {
+    let digits: str = "0123456789abcdef"
+    let i: u64 = d.to_u64()
+    out.push(digits[i..i + 1u64])
+}
+
+/// The colour moved a fraction `t` of the way to white.
+priv fn lift(c: Rgb, t: f32) -> Rgb {
+    Rgb { r: lift_part(c.r, t), g: lift_part(c.g, t), b: lift_part(c.b, t) }
+}
+
+priv fn lift_part(a: u8, t: f32) -> u8 {
+    let x: f32 = a.to_f32()
+    (x + (255.0f32 - x) * t + 0.5f32).to_u8()
+}
+
+/// A dark theme built from a handful of tokens; `ansi6` is red, green, yellow, blue,
+/// magenta and cyan.
+priv fn signal_dark(
+    kind: ThemeName,
+    base: u32,
+    isle: u32,
+    isle2: u32,
+    scr: u32,
+    line: u32,
+    fg: u32,
+    muted: u32,
+    accent: u32,
+    red6: u32,
+    grn6: u32,
+    yel6: u32,
+    blu6: u32,
+    mag6: u32,
+    cyn6: u32,
+) -> Theme {
+    let red = rgb(red6)
+    let grn = rgb(grn6)
+    let yel = rgb(yel6)
+    let blu = rgb(blu6)
+    let mag = rgb(mag6)
+    let cyn = rgb(cyn6)
+    let acc = rgb(accent)
+    let t: f32 = 0.16f32
+    Theme {
+        kind,
+        is_dark_ui: true,
+        is_dark_term: true,
+        bg_ribbon: rgb(isle),
+        bg_rail: rgb(base),
+        bg_panel: rgb(isle),
+        bg_surface: rgb(isle2),
+        bg_hover: lift(rgb(isle2), 0.055f32),
+        bg_terminal: rgb(scr),
+        tab_active_bg: rgb(isle2),
+        tab_inactive_bg: rgb(isle),
+        fg_primary: rgb(fg),
+        fg_muted: rgb(muted),
+        term_fg: rgb(0xD9DADEu32),
+        term_muted: rgb(muted),
+        accent: acc,
+        accent_secondary: cyn,
+        border: rgb(line),
+        status_ok: grn,
+        status_warn: yel,
+        status_err: red,
+        cursor_bg: acc,
+        selection_bg: Rgba { r: acc.r, g: acc.g, b: acc.b, a: 70u8 },
+        ansi: [
+            rgb(isle2), red, grn, yel, blu, mag, cyn, rgb(0xD4D5D9u32),
+            rgb(muted), lift(red, t), lift(grn, t), lift(yel, t), lift(blu, t), lift(mag, t), lift(cyn, t), rgb(0xFFFFFFu32),
+        ],
+    }
+}
+
+/// A colour of the 256-colour terminal palette: the theme's 16, the 6×6×6 cube, the greys.
+pub fn Theme.indexed(t: Theme, index: u8) -> Rgb {
+    if index < 16u8 { return t.ansi[index.to_u64()] }
+    if index < 232u8 {
+        let v: u8 = index - 16u8
+        return Rgb { r: cube(v / 36u8), g: cube((v % 36u8) / 6u8), b: cube(v % 6u8) }
+    }
+    let grey: u8 = 8u8 + (index - 232u8) * 10u8
+    Rgb { r: grey, g: grey, b: grey }
+}
+
+priv fn cube(c: u8) -> u8 {
+    if c == 0u8 { 0u8 } else { 55u8 + c * 40u8 }
+}
+
+/// The faint (SGR 2) version of a colour.
+pub fn Rgb.dim(c: Rgb) -> Rgb {
+    Rgb { r: two_thirds(c.r), g: two_thirds(c.g), b: two_thirds(c.b) }
+}
+
+priv fn two_thirds(a: u8) -> u8 {
+    (a.to_u32() * 2u32 / 3u32).to_u8()
+}
+
+/// Ink that stays readable on an accent-filled surface.
+pub fn Theme.on_accent(t: Theme) -> Rgb {
+    let a = t.accent
+    let lum: f32 = 0.2126f32 * a.r.to_f32() + 0.7152f32 * a.g.to_f32() + 0.0722f32 * a.b.to_f32()
+    if lum > 150.0f32 { rgb(0x0E0E10u32) } else { rgb(0xFFFFFFu32) }
+}
