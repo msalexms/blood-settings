@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.2.0
+
+- How the window looks: `icon_pack`, `dock_mode`, `backdrop_style`, `custom_backdrop` and the `explorer_` settings.
+
 ## 0.1.0
 
 First version: `parse` for ams-term's `settings.toml` and its 21 themes as data.

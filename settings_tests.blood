@@ -194,3 +194,47 @@ bad = 3
 test "a byte order mark is accepted" {
     assert parse("\u{FEFF}font_size = 18.0").font_size == 18.0f32
 }
+
+test "how the window looks" {
+    let d = defaults()
+    assert d.icon_pack == "signal" && d.dock_mode == "rail" && d.backdrop_style == "midnight"
+    assert !d.explorer_comfortable && !d.explorer_mono_names && d.explorer_font_size == 12.5f32
+    assert d.custom_backdrop.glows.len() == 3u64
+    let s = parse("""
+icon_pack = "apple_cupertino"
+dock_mode = "floating"
+backdrop_style = "custom"
+explorer_density = "comfortable"
+explorer_font_size = 14
+explorer_mono_names = true
+[custom_backdrop]
+base = [1, 2, 255]
+motion = 0.5
+[[custom_backdrop.blobs]]
+color = [255, 80, 20]
+x = 0.25
+y = 0.5
+size = 1
+[[custom_backdrop.blobs]]
+color = [256, 80, 20]
+x = 0.25
+y = 0.5
+size = 1
+[[custom_backdrop.blobs]]
+color = [1, 1, 1]
+x = 0.25
+""")
+    assert s.icon_pack == "apple_cupertino" && s.dock_mode == "floating" && s.backdrop_style == "custom"
+    assert s.explorer_comfortable && s.explorer_mono_names && s.explorer_font_size == 14.0f32
+    let b = s.custom_backdrop
+    assert b.base == Rgb { r: 1u8, g: 2u8, b: 255u8 } && b.motion == 0.5f32
+    assert b.glows.len() == 1u64
+    assert b.glows[0].color == Rgb { r: 255u8, g: 80u8, b: 20u8 }
+    assert b.glows[0].x == 0.25f32 && b.glows[0].y == 0.5f32 && b.glows[0].size == 1.0f32
+}
+
+test "a backdrop that is not one keeps the usual one" {
+    assert parse("custom_backdrop = 3").custom_backdrop.glows.len() == 3u64
+    assert parse("[custom_backdrop]\nbase = [1, 2]\nblobs = []").custom_backdrop.glows.len() == 0u64
+    assert parse("[custom_backdrop]\nbase = [1, 2]").custom_backdrop.base.b == 24u8
+}

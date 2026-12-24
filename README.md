@@ -10,7 +10,7 @@ In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "settings", source: .Git { url: "https://github.com/msalexms/blood-settings", tag: "v0.1.0" } }
+    Dep { name: "settings", source: .Git { url: "https://github.com/msalexms/blood-settings", tag: "v0.2.0" } }
 ]
 ```
 
@@ -42,6 +42,7 @@ A theme's `bg_terminal` is the background, `term_fg` the foreground, `accent` th
 
 ## Reading rules
 
+- `icon_pack`, `dock_mode` and `backdrop_style` come as written, also when the app would not know them.
 - `parse` never fails. Text that is not TOML gives the defaults.
 - Unknown keys are ignored. An unusable value keeps its default and costs nothing else.
 - In `editor_rules`, `keybindings` and `sftp_bookmarks` only the bad entry is dropped.
@@ -50,7 +51,7 @@ A theme's `bg_terminal` is the background, `term_fg` the foreground, `accent` th
 
 ## Not read
 
-- Window layout and decoration: icons, sidebar, dock, backdrop, opacity, gaps, Files explorer and minimap.
+- Window layout and decoration: sidebar, opacity, gaps and minimap.
 - Saved tabs and workspace, editor positions, "What's new" state.
 - `agent_token`.
 - There is no padding or line height setting in ams-term.

@@ -82,6 +82,35 @@ pub struct Settings {
     editor_rules: Vec<EditorRule>
     keybindings: Vec<Keybinding>
     sftp_bookmarks: Vec<Bookmarks>
+    /// `signal`, `apple_cupertino` and so on, as written.
+    icon_pack: str
+    /// Where the buttons of the panels are: `floating`, `top`, `rail` or `hidden`, as written.
+    dock_mode: str
+    /// `midnight`, `nebula`, `aurora`, `ember`, `solid` or `custom`, as written.
+    backdrop_style: str
+    /// The one for `custom`.
+    custom_backdrop: Backdrop
+    /// Taller rows in the Files explorer.
+    explorer_comfortable: bool
+    explorer_font_size: f32
+    explorer_mono_names: bool
+}
+
+/// A colour with soft glows on it.
+pub struct Backdrop {
+    base: Rgb
+    glows: Vec<Glow>
+    /// From 0, still, to 1.
+    motion: f32
+}
+
+/// Its place and size are fractions of the window.
+@derive(Copy)
+pub struct Glow {
+    color: Rgb
+    x: f32
+    y: f32
+    size: f32
 }
 
 /// What ams-term uses when there is no file.
@@ -112,6 +141,13 @@ pub fn defaults() -> Settings {
         editor_rules: default_editor_rules(),
         keybindings: Vec.new<Keybinding>(),
         sftp_bookmarks: Vec.new<Bookmarks>(),
+        icon_pack: "signal",
+        dock_mode: "rail",
+        backdrop_style: "midnight",
+        custom_backdrop: default_backdrop(),
+        explorer_comfortable: false,
+        explorer_font_size: 12.5f32,
+        explorer_mono_names: false,
     }
 }
 
@@ -164,6 +200,13 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
     s.agent_require_token = d.get_bool("agent_require_token") ?? s.agent_require_token
     s.editor_line_numbers = d.get_bool("editor_line_numbers") ?? s.editor_line_numbers
     s.editor_highlight_current_line = d.get_bool("editor_highlight_current_line") ?? s.editor_highlight_current_line
+    if d.get_str("icon_pack") is .Some(k) { s.icon_pack = k.clone() }
+    if d.get_str("dock_mode") is .Some(k) { s.dock_mode = k.clone() }
+    if d.get_str("backdrop_style") is .Some(k) { s.backdrop_style = k.clone() }
+    if d.get_table("custom_backdrop") is .Some(t) { s.custom_backdrop = read_backdrop(t) }
+    if d.get_str("explorer_density") is .Some(k) { s.explorer_comfortable = k == "comfortable" }
+    s.explorer_font_size = number(d, "explorer_font_size", s.explorer_font_size)
+    s.explorer_mono_names = d.get_bool("explorer_mono_names") ?? s.explorer_mono_names
     if d.get_array("editor_rules") is .Some(items) {
         let rules: Vec<EditorRule> = Vec.new<EditorRule>()
         for item in items {
@@ -189,6 +232,52 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
             }
         }
     }
+}
+
+/// The one ams-term offers first, "Aurora".
+priv fn default_backdrop() -> Backdrop {
+    Backdrop {
+        base: Rgb { r: 8u8, g: 14u8, b: 24u8 },
+        glows: [
+            Glow { color: Rgb { r: 40u8, g: 210u8, b: 160u8 }, x: 0.22f32, y: 0.30f32, size: 0.55f32 },
+            Glow { color: Rgb { r: 90u8, g: 110u8, b: 255u8 }, x: 0.75f32, y: 0.25f32, size: 0.50f32 },
+            Glow { color: Rgb { r: 150u8, g: 70u8, b: 220u8 }, x: 0.55f32, y: 0.85f32, size: 0.50f32 },
+        ],
+        motion: 0.35f32,
+    }
+}
+
+/// A glow with a missing or unusable part is left out.
+priv fn read_backdrop(d: toml.Value) -> Backdrop {
+    let out = default_backdrop()
+    if d.get_array("base") is .Some(v) {
+        if color(v) is .Some(c) { out.base = c }
+    }
+    out.motion = number(d, "motion", out.motion)
+    if d.get_array("blobs") is .Some(items) {
+        out.glows = []
+        for item in items {
+            let x = number(item, "x", -1.0f32)
+            let y = number(item, "y", -1.0f32)
+            let size = number(item, "size", -1.0f32)
+            if x < 0.0f32 || y < 0.0f32 || size < 0.0f32 { continue }
+            if item.get_array("color") is .Some(v) {
+                if color(v) is .Some(c) { out.glows.push(Glow { color: c, x, y, size }) }
+            }
+        }
+    }
+    out
+}
+
+priv fn color(parts: [toml.Value]) -> Option<Rgb> {
+    if parts.len != 3u64 { return .None }
+    let out: Vec<u8> = []
+    for part in parts {
+        let .Int(n) = part else { return .None }
+        if n < 0i64 || n > 255i64 { return .None }
+        out.push(n.to_u64().to_u8())
+    }
+    .Some(Rgb { r: out[0], g: out[1], b: out[2] })
 }
 
 /// The one-time upgrades ams-term applies to a file written by an older version of itself,
