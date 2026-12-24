@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.4.0
+
+- `island_gap`, `dock_pos` and `editor_show_minimap`.
+
 ## 0.3.0
 
 - The columns beside the terminal: `sidebar_visible`, `sessions_right`, `files_left` and `files_outer`.

@@ -17,7 +17,8 @@ test "defaults match AppSettings" {
     assert s.agent_enabled && !s.agent_require_token
     assert s.agent_port == 7878u16
     assert s.editor_font_size == 13.5f32
-    assert s.editor_line_numbers && s.editor_highlight_current_line
+    assert s.editor_line_numbers && s.editor_highlight_current_line && s.editor_show_minimap
+    assert s.island_gap == 12.0f32 && s.dock_pos is .None
     assert s.editor_rules.len() == 38u64
     assert s.keybindings.len() == 0u64
     assert s.sftp_bookmarks.len() == 0u64
@@ -53,6 +54,9 @@ agent_require_token = true
 editor_font_size = 15
 editor_line_numbers = false
 editor_highlight_current_line = false
+editor_show_minimap = false
+island_gap = 6
+dock_pos = [0.25, 1]
 """)
     assert s.theme == ThemeName.NordicSlate
     assert s.font_size == 17.5f32
@@ -67,7 +71,11 @@ editor_highlight_current_line = false
     assert !s.agent_enabled && s.agent_require_token
     assert s.agent_port == 9000u16
     assert s.editor_font_size == 15.0f32
-    assert !s.editor_line_numbers && !s.editor_highlight_current_line
+    assert !s.editor_line_numbers && !s.editor_highlight_current_line && !s.editor_show_minimap
+    assert s.island_gap == 6.0f32
+    assert s.dock_pos == .Some((0.25f32, 1.0f32))
+    assert parse("dock_pos = [0.5, 1.5]").dock_pos is .None
+    assert parse("dock_pos = [0.5]").dock_pos is .None
 }
 
 test "a bad value costs only its own key" {

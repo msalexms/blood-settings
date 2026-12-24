@@ -79,6 +79,8 @@ pub struct Settings {
     editor_font_size: f32
     editor_line_numbers: bool
     editor_highlight_current_line: bool
+    /// The column that maps a big file.
+    editor_show_minimap: bool
     editor_rules: Vec<EditorRule>
     keybindings: Vec<Keybinding>
     sftp_bookmarks: Vec<Bookmarks>
@@ -86,6 +88,11 @@ pub struct Settings {
     icon_pack: str
     /// Where the buttons of the panels are: `floating`, `top`, `rail` or `hidden`, as written.
     dock_mode: str
+    /// Where the floating ones were dragged to: the middle of their lower edge, as fractions of the
+    /// window. `None` for the usual place.
+    dock_pos: Option<(f32, f32)>
+    /// Points between the panels and around them.
+    island_gap: f32
     sidebar_visible: bool
     /// The columns beside the terminal: which side each one is on, and whether the files are the
     /// one at the edge when both are on the same side.
@@ -144,11 +151,14 @@ pub fn defaults() -> Settings {
         editor_font_size: 13.5f32,
         editor_line_numbers: true,
         editor_highlight_current_line: true,
+        editor_show_minimap: true,
         editor_rules: default_editor_rules(),
         keybindings: Vec.new<Keybinding>(),
         sftp_bookmarks: Vec.new<Bookmarks>(),
         icon_pack: "signal",
         dock_mode: "rail",
+        dock_pos: .None,
+        island_gap: 12.0f32,
         sidebar_visible: true,
         sessions_right: false,
         files_left: false,
@@ -210,6 +220,9 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
     s.agent_require_token = d.get_bool("agent_require_token") ?? s.agent_require_token
     s.editor_line_numbers = d.get_bool("editor_line_numbers") ?? s.editor_line_numbers
     s.editor_highlight_current_line = d.get_bool("editor_highlight_current_line") ?? s.editor_highlight_current_line
+    s.editor_show_minimap = d.get_bool("editor_show_minimap") ?? s.editor_show_minimap
+    s.island_gap = number(d, "island_gap", s.island_gap)
+    s.dock_pos = read_pair(d, "dock_pos")
     if d.get_str("icon_pack") is .Some(k) { s.icon_pack = k.clone() }
     if d.get_str("dock_mode") is .Some(k) { s.dock_mode = k.clone() }
     s.sidebar_visible = d.get_bool("sidebar_visible") ?? s.sidebar_visible
@@ -244,6 +257,20 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
             }
         }
     }
+}
+
+/// Two numbers from 0 to 1.
+priv fn read_pair(d: toml.Value, key: str) -> Option<(f32, f32)> {
+    let .Some(items) = d.get_array(key) else { return .None }
+    if items.len() != 2 { return .None }
+    let out: Vec<f32> = []
+    for v in items {
+        let n: f64 = match v { .Float(x) => x, .Int(i) => i.to_f64(), _ => return .None }
+        // Written so that NaN is refused too.
+        if !(n >= 0.0 && n <= 1.0) { return .None }
+        out.push(n.to_f32())
+    }
+    .Some((out[0], out[1]))
 }
 
 /// `layout` has the columns from left to right; files older than it say the side of each one.
