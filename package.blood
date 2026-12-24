@@ -1,6 +1,7 @@
 /// Reads ams-term's `settings.toml` and lists its terminal themes as data.
 Package {
     name: "settings"
+    version: "0.1.0"
     src: "."
     deps: [Dep { name: "toml", source: .Blood }]
 }

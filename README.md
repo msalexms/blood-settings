@@ -1,16 +1,16 @@
 # blood-settings
 
-**ams-term settings and themes for Blood.** Reads the text of ams-term's `settings.toml` and gives the colours of its 21 themes, so another terminal can look and behave the same. Pure functions: no file access.
+**ams-term settings and themes for Blood.** Reads the text of [ams-term](https://github.com/msalexms/ams-term)'s `settings.toml` and gives the colours of its 21 themes, so another terminal can look and behave the same. Pure functions: no file access.
 
 Requires Blood 0.0.19. Blood is pre-alpha, so expect this library to change with it.
 
 ## Install
 
-In your `package.blood` (replace `OWNER` with the account that hosts the repository):
+In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "settings", source: .Git { url: "https://github.com/OWNER/blood-settings", tag: "v0.1.0" } }
+    Dep { name: "settings", source: .Git { url: "https://github.com/msalexms/blood-settings", tag: "v0.1.0" } }
 ]
 ```
 
