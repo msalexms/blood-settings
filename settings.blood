@@ -86,6 +86,12 @@ pub struct Settings {
     icon_pack: str
     /// Where the buttons of the panels are: `floating`, `top`, `rail` or `hidden`, as written.
     dock_mode: str
+    sidebar_visible: bool
+    /// The columns beside the terminal: which side each one is on, and whether the files are the
+    /// one at the edge when both are on the same side.
+    sessions_right: bool
+    files_left: bool
+    files_outer: bool
     /// `midnight`, `nebula`, `aurora`, `ember`, `solid` or `custom`, as written.
     backdrop_style: str
     /// The one for `custom`.
@@ -143,6 +149,10 @@ pub fn defaults() -> Settings {
         sftp_bookmarks: Vec.new<Bookmarks>(),
         icon_pack: "signal",
         dock_mode: "rail",
+        sidebar_visible: true,
+        sessions_right: false,
+        files_left: false,
+        files_outer: false,
         backdrop_style: "midnight",
         custom_backdrop: default_backdrop(),
         explorer_comfortable: false,
@@ -202,6 +212,8 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
     s.editor_highlight_current_line = d.get_bool("editor_highlight_current_line") ?? s.editor_highlight_current_line
     if d.get_str("icon_pack") is .Some(k) { s.icon_pack = k.clone() }
     if d.get_str("dock_mode") is .Some(k) { s.dock_mode = k.clone() }
+    s.sidebar_visible = d.get_bool("sidebar_visible") ?? s.sidebar_visible
+    read_columns(mut s, d)
     if d.get_str("backdrop_style") is .Some(k) { s.backdrop_style = k.clone() }
     if d.get_table("custom_backdrop") is .Some(t) { s.custom_backdrop = read_backdrop(t) }
     if d.get_str("explorer_density") is .Some(k) { s.explorer_comfortable = k == "comfortable" }
@@ -232,6 +244,28 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
             }
         }
     }
+}
+
+/// `layout` has the columns from left to right; files older than it say the side of each one.
+priv fn read_columns(mut s: Settings, d: toml.Value) {
+    if d.get_str("sidebar_side") is .Some(k) { s.sessions_right = k == "right" }
+    if d.get_str("sftp_side") is .Some(k) { s.files_left = k == "left" }
+    s.files_outer = d.get_bool("files_outer") ?? s.files_outer
+    let .Some(items) = d.get_array("layout") else { return }
+    let sessions: Option<u64> = .None
+    let terminal: Option<u64> = .None
+    let files: Option<u64> = .None
+    for i in 0..items.len() {
+        let .Str(name) = items[i] else { continue }
+        if name == "sessions" && sessions.is_none() { sessions = .Some(i) }
+        if name == "terminal" && terminal.is_none() { terminal = .Some(i) }
+        if name == "files" && files.is_none() { files = .Some(i) }
+    }
+    // A layout without one of them says nothing about its side.
+    let .Some(t) = terminal else { return }
+    if sessions is .Some(n) { s.sessions_right = n > t }
+    if files is .Some(n) { s.files_left = n < t }
+    if sessions is .Some(a) { if files is .Some(b) { s.files_outer = if b < t { b < a } else { b > a } } }
 }
 
 /// The one ams-term offers first, "Aurora".

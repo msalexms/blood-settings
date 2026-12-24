@@ -195,6 +195,24 @@ test "a byte order mark is accepted" {
     assert parse("\u{FEFF}font_size = 18.0").font_size == 18.0f32
 }
 
+test "the columns beside the terminal" {
+    let d = defaults()
+    assert d.sidebar_visible && !d.sessions_right && !d.files_left && !d.files_outer
+    let old = parse("""
+sidebar_visible = false
+sidebar_side = "right"
+sftp_side = "left"
+files_outer = true
+""")
+    assert !old.sidebar_visible && old.sessions_right && old.files_left && old.files_outer
+    let new = parse("sidebar_side = \"right\"\nlayout = [\"files\", \"sessions\", \"terminal\", \"editor\"]")
+    assert !new.sessions_right && new.files_left && new.files_outer
+    let right = parse("layout = [\"terminal\", \"editor\", \"files\", \"sessions\"]")
+    assert right.sessions_right && !right.files_left && !right.files_outer
+    let odd = parse("layout = [\"files\", 3]\nsftp_side = 7")
+    assert !odd.files_left
+}
+
 test "how the window looks" {
     let d = defaults()
     assert d.icon_pack == "signal" && d.dock_mode == "rail" && d.backdrop_style == "midnight"

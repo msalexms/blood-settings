@@ -10,7 +10,7 @@ In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "settings", source: .Git { url: "https://github.com/msalexms/blood-settings", tag: "v0.2.0" } }
+    Dep { name: "settings", source: .Git { url: "https://github.com/msalexms/blood-settings", tag: "v0.3.0" } }
 ]
 ```
 
@@ -43,6 +43,7 @@ A theme's `bg_terminal` is the background, `term_fg` the foreground, `accent` th
 ## Reading rules
 
 - `icon_pack`, `dock_mode` and `backdrop_style` come as written, also when the app would not know them.
+- `sessions_right`, `files_left` and `files_outer` come from `layout`, or from `sidebar_side` and `sftp_side` in older files.
 - `parse` never fails. Text that is not TOML gives the defaults.
 - Unknown keys are ignored. An unusable value keeps its default and costs nothing else.
 - In `editor_rules`, `keybindings` and `sftp_bookmarks` only the bad entry is dropped.

@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.0
+
+- The columns beside the terminal: `sidebar_visible`, `sessions_right`, `files_left` and `files_outer`.
+
 ## 0.2.0
 
 - How the window looks: `icon_pack`, `dock_mode`, `backdrop_style`, `custom_backdrop` and the `explorer_` settings.
