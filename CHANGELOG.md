@@ -1,5 +1,11 @@
 # Changelog
 
+## 0.6.0
+
+- The settings of ams-term 0.7: `highlight_output`, `command_spacing`, `suggest_commands`, `suggest_with_tab`, `dock_scale`, `top_bar_scale`, `editor_markdown_preview`, `collapsed_session_folders` and `agent_disabled_tools`.
+- The six light themes are the new ones, light in the terminal too, and the defaults of the backdrop are those of 0.7.
+- `contrast(a, b)`, as WCAG measures it. `Theme.on_accent` uses it. A test checks that text can be read in every theme.
+
 ## 0.5.0
 
 - `backdrop_opacity` and `frosted_glass`.

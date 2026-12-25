@@ -223,9 +223,9 @@ files_outer = true
 
 test "how the window looks" {
     let d = defaults()
-    assert d.icon_pack == "signal" && d.dock_mode == "rail" && d.backdrop_style == "midnight"
+    assert d.icon_pack == "signal" && d.dock_mode == "rail" && d.backdrop_style == "custom"
     assert !d.explorer_comfortable && !d.explorer_mono_names && d.explorer_font_size == 12.5f32
-    assert d.custom_backdrop.glows.len() == 3u64 && d.backdrop_opacity == 0.62f32 && d.frosted_glass
+    assert d.custom_backdrop.glows.len() == 3u64 && d.backdrop_opacity == 0.9f32 && d.frosted_glass
     let s = parse("""
 icon_pack = "apple_cupertino"
 dock_mode = "floating"
@@ -266,4 +266,15 @@ test "a backdrop that is not one keeps the usual one" {
     assert parse("custom_backdrop = 3").custom_backdrop.glows.len() == 3u64
     assert parse("[custom_backdrop]\nbase = [1, 2]\nblobs = []").custom_backdrop.glows.len() == 0u64
     assert parse("[custom_backdrop]\nbase = [1, 2]").custom_backdrop.base.b == 24u8
+}
+
+test "what ams-term 0.7 added" {
+    let d = defaults()
+    assert d.command_spacing == "around_commands" && d.suggest_commands && d.suggest_with_tab && d.highlight_output
+    let s = parse("command_spacing = \"off\"\nsuggest_with_tab = false\ndock_scale = 1.2\ntop_bar_scale = 1\ncollapsed_session_folders = [\"\", \"Prod/West\"]\nagent_disabled_tools = [\"sftp_delete\"]\neditor_markdown_preview = false\n")
+    assert s.command_spacing == "off" && !s.suggest_with_tab && !s.editor_markdown_preview
+    assert s.dock_scale == 1.2f32 && s.top_bar_scale == 1.0f32
+    assert s.collapsed_session_folders.len() == 2 && s.collapsed_session_folders[1] == "Prod/West"
+    assert s.agent_disabled_tools.len() == 1
+    assert parse("command_spacing = \"other\"\ncollapsed_session_folders = [1]\n").command_spacing == "around_commands"
 }

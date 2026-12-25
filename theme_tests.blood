@@ -17,7 +17,7 @@ test "light chrome and light terminal" {
         let light = n == ThemeName.PaperLight || n == ThemeName.SignalPaper || n == ThemeName.MobaClassic
             || n == ThemeName.Win2kSteel || n == ThemeName.WarmParchment || n == ThemeName.CupertinoSilver
         assert t.is_dark_ui == !light
-        assert t.is_dark_term == (n != ThemeName.PaperLight)
+        assert t.is_dark_term == t.is_dark_ui
     }
 }
 
@@ -50,18 +50,18 @@ test "signal orange and acid lime" {
 
 test "hand-written themes" {
     let p = theme(.PaperLight)
-    assert p.bg_terminal.hex() == "#fcfcfc"
+    assert p.bg_terminal.hex() == "#ffffff"
     assert p.term_fg.hex() == "#1c1c1e"
     assert p.ansi[1].hex() == "#c42828"
-    assert p.selection_bg == Rgba { r: 196u8, g: 110u8, b: 18u8, a: 52u8 }
+    assert p.selection_bg == Rgba { r: 180u8, g: 83u8, b: 9u8, a: 56u8 }
     let m = theme(.MobaGraphite)
     assert m.bg_terminal.hex() == "#111112"
     assert m.ansi[12].hex() == "#80b6ee"
     assert theme(.CarbonMono).ansi[12] == m.ansi[12]
-    assert theme(.MobaClassic).ansi[12] == m.ansi[12]
+    assert theme(.MobaClassic).accent.hex() == "#0b6e8a"
     assert theme(.CupertinoDark).accent.hex() == "#4c9aff"
     assert theme(.GruvboxRetro).ansi[15].hex() == "#ebdbb2"
-    assert theme(.CupertinoSilver).ansi[0].hex() == "#222d40"
+    assert theme(.CupertinoSilver).ansi[0].hex() == "#1b1e25"
     assert theme(.AnomalyInk).tab_inactive_bg.hex() == "#16151b"
 }
 
@@ -76,5 +76,29 @@ test "256 colours, faint and ink on accent" {
     assert t.indexed(255u8).hex() == "#eeeeee"
     assert rgb(0xFF8001u32).dim().hex() == "#aa5500"
     assert t.on_accent().hex() == "#0e0e10"
-    assert theme(.CupertinoDark).on_accent().hex() == "#ffffff"
+    assert theme(.CupertinoDark).on_accent().hex() == "#0e0e10"
+    assert theme(.CupertinoSilver).on_accent().hex() == "#ffffff"
+}
+
+test "text can be read in every theme" {
+    assert contrast(rgb(0u32), rgb(0xFFFFFFu32)) > 20.9f32
+    for n in theme_names() {
+        let t = theme(n)
+        for bg in [t.bg_rail, t.bg_panel, t.bg_surface, t.bg_hover, t.bg_terminal] {
+            assert contrast(t.fg_primary, bg) >= 7.0f32
+        }
+        for bg in [t.bg_rail, t.bg_panel, t.bg_surface, t.bg_terminal] {
+            assert contrast(t.fg_muted, bg) >= 3.6f32
+        }
+        assert contrast(t.term_fg, t.bg_terminal) >= 7.0f32
+        assert contrast(t.term_muted, t.bg_terminal) >= 3.6f32
+        assert contrast(t.on_accent(), t.accent) >= 3.0f32
+        for ink in [t.accent, t.status_ok, t.status_warn, t.status_err] {
+            assert contrast(ink, t.bg_surface) >= 3.0f32
+        }
+        for i in 1u64..7u64 {
+            assert contrast(t.ansi[i], t.bg_terminal) >= 3.0f32
+            assert contrast(t.ansi[i + 8u64], t.bg_terminal) >= 3.0f32
+        }
+    }
 }

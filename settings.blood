@@ -111,6 +111,22 @@ pub struct Settings {
     explorer_comfortable: bool
     explorer_font_size: f32
     explorer_mono_names: bool
+    /// Colours for paths, addresses, numbers and levels in what plain programs print.
+    highlight_output: bool
+    /// Blank lines drawn around commands: `off`, `between_commands` or `around_commands`, as written.
+    command_spacing: str
+    /// Offers commands typed before, and whether Tab takes one (the right arrow always does).
+    suggest_commands: bool
+    suggest_with_tab: bool
+    /// The size of the buttons of the panels and of the bar at the top; 1 is the usual.
+    dock_scale: f32
+    top_bar_scale: f32
+    /// Markdown opens with its format instead of as text.
+    editor_markdown_preview: bool
+    /// The folders of sessions that are folded; an empty name is for those without one.
+    collapsed_session_folders: Vec<str>
+    /// The tools that agents don't get.
+    agent_disabled_tools: Vec<str>
 }
 
 /// A colour with soft glows on it.
@@ -167,13 +183,22 @@ pub fn defaults() -> Settings {
         sessions_right: false,
         files_left: false,
         files_outer: false,
-        backdrop_style: "midnight",
+        backdrop_style: "custom",
         custom_backdrop: default_backdrop(),
-        backdrop_opacity: 0.62f32,
+        backdrop_opacity: 0.9f32,
         frosted_glass: true,
         explorer_comfortable: false,
         explorer_font_size: 12.5f32,
         explorer_mono_names: false,
+        highlight_output: true,
+        command_spacing: "around_commands",
+        suggest_commands: true,
+        suggest_with_tab: true,
+        dock_scale: 1.0f32,
+        top_bar_scale: 1.0f32,
+        editor_markdown_preview: true,
+        collapsed_session_folders: [],
+        agent_disabled_tools: [],
     }
 }
 
@@ -240,6 +265,17 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
     if d.get_str("explorer_density") is .Some(k) { s.explorer_comfortable = k == "comfortable" }
     s.explorer_font_size = number(d, "explorer_font_size", s.explorer_font_size)
     s.explorer_mono_names = d.get_bool("explorer_mono_names") ?? s.explorer_mono_names
+    s.highlight_output = d.get_bool("highlight_output") ?? s.highlight_output
+    if d.get_str("command_spacing") is .Some(k) {
+        if k == "off" || k == "between_commands" || k == "around_commands" { s.command_spacing = k.clone() }
+    }
+    s.suggest_commands = d.get_bool("suggest_commands") ?? s.suggest_commands
+    s.suggest_with_tab = d.get_bool("suggest_with_tab") ?? s.suggest_with_tab
+    s.dock_scale = number(d, "dock_scale", s.dock_scale)
+    s.top_bar_scale = number(d, "top_bar_scale", s.top_bar_scale)
+    s.editor_markdown_preview = d.get_bool("editor_markdown_preview") ?? s.editor_markdown_preview
+    if d.get("collapsed_session_folders") is .Some(v) { if strings(v) is .Some(names) { s.collapsed_session_folders = move names } }
+    if d.get("agent_disabled_tools") is .Some(v) { if strings(v) is .Some(names) { s.agent_disabled_tools = move names } }
     if d.get_array("editor_rules") is .Some(items) {
         let rules: Vec<EditorRule> = Vec.new<EditorRule>()
         for item in items {

@@ -125,6 +125,71 @@ priv fn signal_dark(
     }
 }
 
+/// A light theme: window, panels and terminal are all light. `bg` is the backdrop, the panels, the
+/// raised surfaces, the hover and the terminal; `ink`, the text, the muted text, the accent, the
+/// second accent and the lines; `ansi6` is as in `signal_dark`.
+priv fn light(kind: ThemeName, bg: [u32; 5], ink: [u32; 5], ansi6: [u32; 6]) -> Theme {
+    let panel = rgb(bg[1u64])
+    let surface = rgb(bg[2u64])
+    let fg = rgb(ink[0u64])
+    let muted = rgb(ink[1u64])
+    let acc = rgb(ink[2u64])
+    let red = rgb(ansi6[0u64])
+    let grn = rgb(ansi6[1u64])
+    let yel = rgb(ansi6[2u64])
+    let blu = rgb(ansi6[3u64])
+    let mag = rgb(ansi6[4u64])
+    let cyn = rgb(ansi6[5u64])
+    let t: f32 = 0.12f32
+    Theme {
+        kind,
+        is_dark_ui: false,
+        is_dark_term: false,
+        bg_ribbon: panel,
+        bg_rail: rgb(bg[0u64]),
+        bg_panel: panel,
+        bg_surface: surface,
+        bg_hover: rgb(bg[3u64]),
+        bg_terminal: rgb(bg[4u64]),
+        tab_active_bg: surface,
+        tab_inactive_bg: panel,
+        fg_primary: fg,
+        fg_muted: muted,
+        term_fg: fg,
+        term_muted: muted,
+        accent: acc,
+        accent_secondary: rgb(ink[3u64]),
+        border: rgb(ink[4u64]),
+        status_ok: grn,
+        status_warn: yel,
+        status_err: red,
+        cursor_bg: acc,
+        selection_bg: Rgba { r: acc.r, g: acc.g, b: acc.b, a: 56u8 },
+        // Programs use "white" for plain text: on paper that has to be ink.
+        ansi: [
+            fg, red, grn, yel, blu, mag, cyn, muted,
+            muted, lift(red, t), lift(grn, t), lift(yel, t), lift(blu, t), lift(mag, t), lift(cyn, t), fg,
+        ],
+    }
+}
+
+/// How much two colours stand out from each other, as WCAG measures it: from 1, the same, to 21,
+/// black on white.
+pub fn contrast(a: Rgb, b: Rgb) -> f32 {
+    let x: f32 = luminance(a)
+    let y: f32 = luminance(b)
+    if x > y { (x + 0.05f32) / (y + 0.05f32) } else { (y + 0.05f32) / (x + 0.05f32) }
+}
+
+priv fn luminance(c: Rgb) -> f32 {
+    0.2126f32 * linear(c.r) + 0.7152f32 * linear(c.g) + 0.0722f32 * linear(c.b)
+}
+
+priv fn linear(part: u8) -> f32 {
+    let v: f64 = part.to_f64() / 255.0
+    if v <= 0.04045 { (v / 12.92).to_f32() } else { (((v + 0.055) / 1.055).pow(2.4)).to_f32() }
+}
+
 /// A colour of the 256-colour terminal palette: the theme's 16, the 6×6×6 cube, the greys.
 pub fn Theme.indexed(t: Theme, index: u8) -> Rgb {
     if index < 16u8 { return t.ansi[index.to_u64()] }
@@ -151,7 +216,7 @@ priv fn two_thirds(a: u8) -> u8 {
 
 /// Ink that stays readable on an accent-filled surface.
 pub fn Theme.on_accent(t: Theme) -> Rgb {
-    let a = t.accent
-    let lum: f32 = 0.2126f32 * a.r.to_f32() + 0.7152f32 * a.g.to_f32() + 0.0722f32 * a.b.to_f32()
-    if lum > 150.0f32 { rgb(0x0E0E10u32) } else { rgb(0xFFFFFFu32) }
+    // White as long as it can be read: dark ink on a mid blue looks switched off.
+    let white: Rgb = rgb(0xFFFFFFu32)
+    if contrast(white, t.accent) >= 3.0f32 { white } else { rgb(0x0E0E10u32) }
 }
