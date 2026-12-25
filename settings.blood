@@ -103,6 +103,10 @@ pub struct Settings {
     backdrop_style: str
     /// The one for `custom`.
     custom_backdrop: Backdrop
+    /// How solid the backdrop is over the desktop, from 0.2 to 1, and whether what shows through is
+    /// blurred.
+    backdrop_opacity: f32
+    frosted_glass: bool
     /// Taller rows in the Files explorer.
     explorer_comfortable: bool
     explorer_font_size: f32
@@ -165,6 +169,8 @@ pub fn defaults() -> Settings {
         files_outer: false,
         backdrop_style: "midnight",
         custom_backdrop: default_backdrop(),
+        backdrop_opacity: 0.62f32,
+        frosted_glass: true,
         explorer_comfortable: false,
         explorer_font_size: 12.5f32,
         explorer_mono_names: false,
@@ -229,6 +235,8 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
     read_columns(mut s, d)
     if d.get_str("backdrop_style") is .Some(k) { s.backdrop_style = k.clone() }
     if d.get_table("custom_backdrop") is .Some(t) { s.custom_backdrop = read_backdrop(t) }
+    s.backdrop_opacity = number(d, "backdrop_opacity", s.backdrop_opacity)
+    s.frosted_glass = d.get_bool("frosted_glass") ?? s.frosted_glass
     if d.get_str("explorer_density") is .Some(k) { s.explorer_comfortable = k == "comfortable" }
     s.explorer_font_size = number(d, "explorer_font_size", s.explorer_font_size)
     s.explorer_mono_names = d.get_bool("explorer_mono_names") ?? s.explorer_mono_names

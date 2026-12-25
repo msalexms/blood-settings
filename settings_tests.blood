@@ -225,11 +225,13 @@ test "how the window looks" {
     let d = defaults()
     assert d.icon_pack == "signal" && d.dock_mode == "rail" && d.backdrop_style == "midnight"
     assert !d.explorer_comfortable && !d.explorer_mono_names && d.explorer_font_size == 12.5f32
-    assert d.custom_backdrop.glows.len() == 3u64
+    assert d.custom_backdrop.glows.len() == 3u64 && d.backdrop_opacity == 0.62f32 && d.frosted_glass
     let s = parse("""
 icon_pack = "apple_cupertino"
 dock_mode = "floating"
 backdrop_style = "custom"
+backdrop_opacity = 0.5
+frosted_glass = false
 explorer_density = "comfortable"
 explorer_font_size = 14
 explorer_mono_names = true
@@ -251,6 +253,7 @@ color = [1, 1, 1]
 x = 0.25
 """)
     assert s.icon_pack == "apple_cupertino" && s.dock_mode == "floating" && s.backdrop_style == "custom"
+    assert s.backdrop_opacity == 0.5f32 && !s.frosted_glass
     assert s.explorer_comfortable && s.explorer_mono_names && s.explorer_font_size == 14.0f32
     let b = s.custom_backdrop
     assert b.base == Rgb { r: 1u8, g: 2u8, b: 255u8 } && b.motion == 0.5f32

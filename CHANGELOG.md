@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.5.0
+
+- `backdrop_opacity` and `frosted_glass`.
+
 ## 0.4.0
 
 - `island_gap`, `dock_pos` and `editor_show_minimap`.
