@@ -22,7 +22,7 @@ In your `package.blood`:
 
 ```blood
 deps: [
-    Dep { name: "settings", source: .Git { url: "https://github.com/msalexms/blood-settings", tag: "v0.6.0" } }
+    Dep { name: "settings", source: .Git { url: "https://github.com/msalexms/blood-settings", tag: "v0.6.2" } }
 ]
 ```
 

@@ -278,3 +278,13 @@ test "what ams-term 0.7 added" {
     assert s.agent_disabled_tools.len() == 1
     assert parse("command_spacing = \"other\"\ncollapsed_session_folders = [1]\n").command_spacing == "around_commands"
 }
+
+test "a size that can't be keeps the default" {
+    let usual = defaults()
+    for bad in ["-5", "0", "nan", "inf", "-inf", "1e300", "100000"] {
+        let s = parse("font_size = $bad\neditor_font_size = $bad\ndock_scale = $bad\n")
+        assert s.font_size == usual.font_size && s.editor_font_size == usual.editor_font_size && s.dock_scale == usual.dock_scale
+    }
+    assert parse("dim_strength = nan\n").dim_strength == usual.dim_strength
+    assert parse("font_size = 17.5\n").font_size == 17.5f32
+}

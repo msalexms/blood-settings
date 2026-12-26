@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.2
+
+- A size, scale or gap that can't be (`-5`, `0`, `nan`, `1e300`) keeps its default, and so does any other number that is `nan` or infinite.
+
 ## 0.6.0
 
 - The settings of ams-term 0.7: `highlight_output`, `command_spacing`, `suggest_commands`, `suggest_with_tab`, `dock_scale`, `top_bar_scale`, `editor_markdown_preview`, `collapsed_session_folders` and `agent_disabled_tools`.
