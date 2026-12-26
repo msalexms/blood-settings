@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.6.3
+
+For Blood 0.0.23. It does the same as 0.6.2, which is the one for Blood 0.0.19.
+
+## 0.6.2
+
+- A size, scale or gap that can't be (`-5`, `0`, `nan`, `1e300`) keeps its default, and so does any other number that is `nan` or infinite.
+
 ## 0.6.1
 
 For Blood 0.0.23. It does the same as 0.6.0, which is the one for Blood 0.0.19.

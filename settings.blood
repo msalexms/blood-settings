@@ -228,8 +228,8 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
         if CursorStyle.from_key(k) is .Some(c) { s.cursor_style = c }
     }
     if d.get_str("font_family") is .Some(f) { s.font_family = f.clone() }
-    s.font_size = number(d, "font_size", s.font_size)
-    s.editor_font_size = number(d, "editor_font_size", s.editor_font_size)
+    s.font_size = number_in(d, "font_size", s.font_size, 1.0f32, 200.0f32)
+    s.editor_font_size = number_in(d, "editor_font_size", s.editor_font_size, 1.0f32, 200.0f32)
     s.dim_strength = number(d, "dim_strength", s.dim_strength)
     if d.get_int("scrollback_lines") is .Some(n) {
         if n >= 0i64 { s.scrollback_lines = n.to_u64() }
@@ -252,7 +252,7 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
     s.editor_line_numbers = d.get_bool("editor_line_numbers") ?? s.editor_line_numbers
     s.editor_highlight_current_line = d.get_bool("editor_highlight_current_line") ?? s.editor_highlight_current_line
     s.editor_show_minimap = d.get_bool("editor_show_minimap") ?? s.editor_show_minimap
-    s.island_gap = number(d, "island_gap", s.island_gap)
+    s.island_gap = number_in(d, "island_gap", s.island_gap, 0.0f32, 1000.0f32)
     s.dock_pos = read_pair(d, "dock_pos")
     if d.get_str("icon_pack") is .Some(k) { s.icon_pack = k.clone() }
     if d.get_str("dock_mode") is .Some(k) { s.dock_mode = k.clone() }
@@ -263,7 +263,7 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
     s.backdrop_opacity = number(d, "backdrop_opacity", s.backdrop_opacity)
     s.frosted_glass = d.get_bool("frosted_glass") ?? s.frosted_glass
     if d.get_str("explorer_density") is .Some(k) { s.explorer_comfortable = k == "comfortable" }
-    s.explorer_font_size = number(d, "explorer_font_size", s.explorer_font_size)
+    s.explorer_font_size = number_in(d, "explorer_font_size", s.explorer_font_size, 1.0f32, 200.0f32)
     s.explorer_mono_names = d.get_bool("explorer_mono_names") ?? s.explorer_mono_names
     s.highlight_output = d.get_bool("highlight_output") ?? s.highlight_output
     if d.get_str("command_spacing") is .Some(k) {
@@ -271,8 +271,8 @@ priv fn read_into(mut s: Settings, d: toml.Value) {
     }
     s.suggest_commands = d.get_bool("suggest_commands") ?? s.suggest_commands
     s.suggest_with_tab = d.get_bool("suggest_with_tab") ?? s.suggest_with_tab
-    s.dock_scale = number(d, "dock_scale", s.dock_scale)
-    s.top_bar_scale = number(d, "top_bar_scale", s.top_bar_scale)
+    s.dock_scale = number_in(d, "dock_scale", s.dock_scale, 0.1f32, 10.0f32)
+    s.top_bar_scale = number_in(d, "top_bar_scale", s.top_bar_scale, 0.1f32, 10.0f32)
     s.editor_markdown_preview = d.get_bool("editor_markdown_preview") ?? s.editor_markdown_preview
     if d.get("collapsed_session_folders") is .Some(v) { if strings(v) is .Some(names) { s.collapsed_session_folders = move names } }
     if d.get("agent_disabled_tools") is .Some(v) { if strings(v) is .Some(names) { s.agent_disabled_tools = move names } }
@@ -398,9 +398,18 @@ priv fn upgrade(mut s: Settings, d: toml.Value) {
     }
 }
 
-/// A float or an integer under `key`; anything else keeps `current`.
+/// The same as `number`, and what is out of `low..=high` keeps `current` too.
+priv fn number_in(d: toml.Value, key: str, current: f32, low: f32, high: f32) -> f32 {
+    let x = number(d, key, current)
+    if x >= low && x <= high { x } else { current }
+}
+
+/// A float or an integer under `key`; anything else, or `nan` and `inf`, keeps `current`.
 priv fn number(d: toml.Value, key: str, current: f32) -> f32 {
-    if d.get_float(key) is .Some(x) { return x.to_f32() }
+    if d.get_float(key) is .Some(x) {
+        let small = x.to_f32()
+        return if small - small == 0.0f32 { small } else { current }
+    }
     if d.get_int(key) is .Some(n) { return n.to_f32() }
     current
 }
