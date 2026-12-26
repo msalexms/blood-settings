@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.6.1
+
+For Blood 0.0.23. It does the same as 0.6.0, which is the one for Blood 0.0.19.
+
 ## 0.6.0
 
 - The settings of ams-term 0.7: `highlight_output`, `command_spacing`, `suggest_commands`, `suggest_with_tab`, `dock_scale`, `top_bar_scale`, `editor_markdown_preview`, `collapsed_session_folders` and `agent_disabled_tools`.
